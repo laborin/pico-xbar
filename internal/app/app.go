@@ -23,9 +23,10 @@ type App struct {
 	pluginDir string
 	settings  *Settings
 
-	plugins       map[string]*pluginEntry
-	pluginsLock   sync.Mutex
-	defaultMenuId int
+	plugins            map[string]*pluginEntry
+	pluginsLock        sync.Mutex
+	defaultMenuId      int
+	defaultMenuHandler statusbar.ClickHandler
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -73,15 +74,23 @@ func (a *App) Start() {
 }
 
 func (a *App) showDefaultMenu() {
+	a.pluginsLock.Lock()
+	defer a.pluginsLock.Unlock()
+
 	if a.defaultMenuId == -1 {
-		a.defaultMenuId = menu.ShowDefault(a.pluginDir, a.RefreshAll, a.Stop)
+		a.defaultMenuId, a.defaultMenuHandler = menu.ShowDefault(a.pluginDir, a.RefreshAll, a.Stop)
 	}
 }
 
 func (a *App) hideDefaultMenu() {
-	if a.defaultMenuId != -1 {
-		statusbar.RemoveStatusItem(a.defaultMenuId)
-		a.defaultMenuId = -1
+	a.pluginsLock.Lock()
+	itemId := a.defaultMenuId
+	a.defaultMenuId = -1
+	a.defaultMenuHandler = nil
+	a.pluginsLock.Unlock()
+
+	if itemId != -1 {
+		statusbar.RemoveStatusItem(itemId)
 	}
 }
 
@@ -170,6 +179,13 @@ func (a *App) removePlugin(command string) {
 
 func (a *App) handleClick(itemId int, menuItemIndex int) {
 	a.pluginsLock.Lock()
+	if itemId == a.defaultMenuId && a.defaultMenuHandler != nil {
+		handler := a.defaultMenuHandler
+		a.pluginsLock.Unlock()
+		handler(itemId, menuItemIndex)
+		return
+	}
+
 	var pm *menu.PluginMenu
 	for _, entry := range a.plugins {
 		if entry.menu != nil && entry.menu.ItemId() == itemId {

@@ -562,7 +562,7 @@ func (pm *PluginMenu) Remove() {
 	pm.prevImageHash = ""
 }
 
-func ShowDefault(pluginDir string, onRefreshAll func(), onQuit func()) int {
+func ShowDefault(pluginDir string, onRefreshAll func(), onQuit func()) (int, statusbar.ClickHandler) {
 	itemId := statusbar.CreateStatusItem()
 	statusbar.SetTitle(itemId, "xbar")
 
@@ -573,7 +573,7 @@ func ShowDefault(pluginDir string, onRefreshAll func(), onQuit func()) int {
 	statusbar.AddMenuItem(itemId, -1, "", false, true)
 	statusbar.AddMenuItem(itemId, 3, L("Quit"), false, false)
 
-	statusbar.SetClickHandler(func(id int, menuIndex int) {
+	handler := func(id int, menuIndex int) {
 		if id != itemId {
 			return
 		}
@@ -596,9 +596,9 @@ func ShowDefault(pluginDir string, onRefreshAll func(), onQuit func()) int {
 			}
 			statusbar.Stop()
 		}
-	})
+	}
 
-	return itemId
+	return itemId, handler
 }
 
 func Run(onReady func(), onExit func()) {
