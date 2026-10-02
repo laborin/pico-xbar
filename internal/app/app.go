@@ -228,11 +228,13 @@ func (a *App) RefreshAll() {
 
 	for cmd, p := range newPluginMap {
 		a.pluginsLock.Lock()
-		_, exists := a.plugins[cmd]
+		entry, exists := a.plugins[cmd]
 		a.pluginsLock.Unlock()
 
 		if !exists {
 			a.startPlugin(p)
+		} else {
+			entry.plugin.TriggerRefresh()
 		}
 	}
 
